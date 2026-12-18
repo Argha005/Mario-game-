@@ -1,1 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141625" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Mini Mario 2D — Worlds 1-1 &amp; 1-2</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #1d223b 0%, #111320 65%, #0c0e18 100%);
+      color: #f8fafc;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      height: 100dvh;
+      touch-action: manipulation;
+    }
+
+    .game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      height: 100%;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 10px;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    .game-shell:fullscreen,
+    .game-shell:-webkit-full-screen {
+      max-width: none;
+      width: 100vw;
+      height: 100dvh;
+      background: #111320;
+    }
+
+    /* HUD */
+    .hud {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 8px 12px;
+      background: rgba(29, 35, 58, 0.92);
+      border: 1.5px solid #38416b;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(6px);
+      z-index: 4;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+
+    .stat {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      color: #86efac;
+      white-space: nowrap;
+    }
+
+    .status-pill.paused {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: rgba(253, 224, 71, 0.45);
+      color: #fde047;
+    }
+
+    .status-pill.levelclear,
+    .status-pill.win {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(125, 211, 252, 0.5);
+      color: #7dd3fc;
+    }
+
+    .status-pill.gameover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.5);
+      color: #fca5a5;
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud button {
+      background: #2e375b;
+      color: #f8fafc;
+      border: 1px solid #526094;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    .hud button:hover {
+      background: #3d4978;
+    }
+
+    .hud button:active {
+      transform: translateY(1px);
+    }
+
+    /* Stage container scales canvas accurately on any screen */
+    .stage-area {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas#game {
+      display: block;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      border-radius: 10px;
+      background: #5c94fc;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Desktop keyboard hint bar */
+    .hint {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 13px;
+      color: #cbd5e1;
+      padding: 2px 6px;
+      text-align: center;
+    }
+
+    kbd {
+      background: #262c45;
+      border: 1px solid #55618b;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #f8fafc;
+    }
+
+    /* Subtle mobile portrait tip */
+    .rotate-tip {
+      display: none;
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+      letter-spacing: 0.3px;
+    }
+
+    /* Touch gamepad controls */
+    .touch-controls {
+      flex: 0 0 auto;
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 6px 4px 2px;
+      touch-action: none;
+      z-index: 6;
+    }
+
+    .game-shell.show-pad .touch-controls {
+      display: flex;
+    }
+
+    .game-shell.show-pad .hint {
+      display: none;
+    }
+
+    .game-shell.hide-pad .touch-controls {
+      display: none;
+    }
+
+    .game-shell.hide-pad .hint {
+      display: flex;
+    }
+
+    /* Slideable left/right D-pad */
+    .dpad {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 4px;
+      border-radius: 18px;
+      background: rgba(25, 31, 52, 0.72);
+      border: 1.5px solid rgba(114, 129, 178, 0.45);
+      touch-action: none;
+    }
+
+    .pad-btn {
+      width: 68px;
+      height: 60px;
+      border-radius: 13px;
+      border: 2px solid #6b76a3;
+      background: linear-gradient(180deg, #36416b 0%, #242b47 100%);
+      color: #f8fafc;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      pointer-events: none; /* Parent .dpad tracks sliding multi-touch */
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.06s ease, filter 0.06s ease;
+    }
+
+    .pad-btn.active {
+      transform: translateY(2px) scale(0.96);
+      filter: brightness(1.28);
+      border-color: #93c5fd;
+    }
+
+    .jump-btn {
+      width: 112px;
+      height: 74px;
+      border-radius: 999px;
+      border: 2.5px solid #fca5a5;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 6px 18px rgba(185, 28, 28, 0.45);
+      transition: transform 0.06s ease, filter 0.06s ease;
+    }
+
+    .jump-btn.active {
+      transform: translateY(2px) scale(0.95);
+      filter: brightness(1.18);
+    }
+
+    /* Mobile portrait layout adjustments */
+    @media (max-width: 640px) {
+      .game-shell {
+        gap: 8px;
+        justify-content: space-between;
+        padding:
+          max(8px, env(safe-area-inset-top))
+          max(8px, env(safe-area-inset-right))
+          max(10px, env(safe-area-inset-bottom))
+          max(8px, env(safe-area-inset-left));
+      }
+
+      .hud {
+        padding: 7px 9px;
+        gap: 6px;
+      }
+
+      .hud-stats {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px 8px;
+        font-size: 13px;
+      }
+
+      .hud-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .hud button {
+        flex: 1 1 auto;
+        padding: 6px 7px;
+        font-size: 11px;
+        text-align: center;
+      }
+
+      canvas#game {
+        border-width: 2px;
+        border-radius: 8px;
+      }
+
+      .pad-btn {
+        width: 64px;
+        height: 62px;
+        font-size: 21px;
+      }
+
+      .jump-btn {
+        width: 104px;
+        height: 76px;
+      }
+    }
+
+    @media (max-width: 640px) and (orientation: portrait) {
+      .game-shell.show-pad .rotate-tip {
+        display: block;
+      }
+    }
+
+    @media (max-width: 640px) and (pointer: coarse) {
+      .hint {
+        display: none !important;
+      }
+    }
+
+    /* Very narrow phones */
+    @media (max-width: 370px) {
+      .pad-btn {
+        width: 54px;
+        height: 54px;
+        font-size: 18px;
+      }
+
+      .jump-btn {
+        width: 88px;
+        height: 66px;
+        font-size: 14px;
+      }
+    }
+
+    /* Mobile landscape: maximize canvas height and float translucent controls */
+    @media (max-height: 560px) and (orientation: landscape) {
+      .game-shell {
+        gap: 5px;
+        padding:
+          max(4px, env(safe-area-inset-top))
+          max(8px, env(safe-area-inset-right))
+          max(4px, env(safe-area-inset-bottom))
+          max(8px, env(safe-area-inset-left));
+      }
+
+      .hud {
+        padding: 4px 10px;
+        gap: 6px;
+        border-radius: 8px;
+      }
+
+      .hud-stats {
+        font-size: 12px;
+        gap: 4px 10px;
+      }
+
+      .hud button {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+
+      .hint,
+      .rotate-tip {
+        display: none !important;
+      }
+
+      .game-shell.show-pad .touch-controls {
+        position: absolute;
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(10px, env(safe-area-inset-bottom));
+        width: auto;
+        padding: 0;
+        pointer-events: none;
+      }
+
+      .game-shell.show-pad .dpad,
+      .game-shell.show-pad .jump-btn {
+        pointer-events: auto;
+      }
+
+      .game-shell.show-pad .dpad {
+        background: rgba(15, 23, 42, 0.45);
+        border-color: rgba(148, 163, 184, 0.45);
+      }
+
+      .game-shell.show-pad .pad-btn {
+        width: 58px;
+        height: 52px;
+        background: rgba(30, 41, 59, 0.6);
+        border-color: rgba(203, 213, 225, 0.55);
+      }
+
+      .game-shell.show-pad .jump-btn {
+        width: 88px;
+        height: 64px;
+        background: rgba(220, 38, 38, 0.68);
+        border-color: rgba(254, 202, 202, 0.72);
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell" id="gameShell">
+    <div class="hud">
+      <div class="hud-stats">
+        <span class="stat"><span class="stat-label">WORLD</span><span id="world">1-1</span></span>
+        <span class="stat"><span class="stat-label">SCORE</span><span id="score">0</span></span>
+        <span class="stat"><span class="stat-label">COINS</span><span id="coins">0</span></span>
+        <span class="stat"><span class="stat-label">LIVES</span><span id="lives">3</span></span>
+        <span class="status-pill" id="status">PLAYING</span>
+      </div>
+      <div class="hud-actions">
+        <button id="padBtn" type="button">Pad: OFF</button>
+        <button id="pauseBtn" type="button">Pause</button>
+        <button id="muteBtn" type="button">Sound: ON</button>
+        <button id="fsBtn" type="button">Full</button>
+        <button id="restartBtn" type="button">Restart</button>
+      </div>
+    </div>
+
+    <div class="stage-area" id="stageArea">
+      <canvas id="game" width="800" height="450"></canvas>
+    </div>
+
+    <div class="hint">
+      <span>Move: <kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span>
+      <span>Jump: <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd></span>
+      <span>Pause: <kbd>P</kbd></span>
+      <span>Fullscreen: <kbd>F</kbd></span>
+      <span>Restart: <kbd>R</kbd></span>
+    </div>
+
+    <div class="rotate-tip">Rotate phone horizontally for a wider view</div>
+
+    <div class="touch-controls" aria-label="Touch controls">
+      <div class="dpad" id="dpad" role="group" aria-label="Direction pad">
+        <button class="pad-btn" id="btnLeft" type="button" tabindex="-1" aria-label="Move Left">◀</button>
+        <button class="pad-btn" id="btnRight" type="button" tabindex="-1" aria-label="Move Right">▶</button>
+      </div>
+      <button class="jump-btn" id="btnJump" type="button" aria-label="Jump">JUMP</button>
+    </div>
+  </div>
+
+  <script>
+    const shellEl = document.getElementById('gameShell');
+    const stageArea = document.getElementById('stageArea');
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const worldEl = document.getElementById('world');
+    const scoreEl = document.getElementById('score');
+    const coinsEl = document.getElementById('coins');
+    const livesEl = document.getElementById('lives');
+    const statusEl = document.getElementById('status');
+
+    const padBtn = document.getElementById('padBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const dpad = document.getElementById('dpad');
+    const btnLeft = document.getElementById('btnLeft');
+    const btnRight = document.getElementById('btnRight');
+    const btnJump = document.getElementById('btnJump');
+
+    // Logical game viewport (fixed 16:9 coordinates keep physics identical on all screens)
+    const VIEW_W = 800;
+    const VIEW_H = 450;
+
+    // Physics & layout constants
+    const GRAVITY = 0.65;
+    const JUMP_FORCE = -13.5;
+    const MOVE_SPEED = 4.6;
+    const GROUND_Y = 390;
+    const TILE = 36;
+    const LEVEL_CLEAR_DELAY = 135;
+
+    // Responsive canvas sizing with HiDPI crispness
+    let currentDpr = 1;
+    function resizeCanvas() {
+      const availW = Math.max(200, stageArea.clientWidth);
+      const availH = Math.max(120, stageArea.clientHeight);
+      const isCompact = window.innerWidth <= 640;
+      const borderPx = isCompact ? 4 : 6;
+
+      const scale = Math.min(
+        Math.max(1, availW - borderPx) / VIEW_W,
+        Math.max(1, availH - borderPx) / VIEW_H
+      );
+
+      const cssW = Math.floor(VIEW_W * scale);
+      const cssH = Math.floor(VIEW_H * scale);
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(VIEW_W * dpr);
+      const targetH = Math.round(VIEW_H * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH || currentDpr !== dpr) {
+        currentDpr = dpr;
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+    }
+
+    // Automatic touch-pad detection with manual toggle override
+    const mobilePadMQ = window.matchMedia('(pointer: coarse), (hover: none), (max-width: 900px)');
+    let padOverride = null; // null = auto, true = force on, false = force off
+
+    function applyPadMode() {
+      const showPad = padOverride === null ? mobilePadMQ.matches : padOverride;
+      shellEl.classList.toggle('show-pad', showPad);
+      shellEl.classList.toggle('hide-pad', !showPad);
+      padBtn.textContent = showPad ? 'Pad: ON' : 'Pad: OFF';
+      if (!showPad) clearTouchInputs();
+      resizeCanvas();
+    }
+
+    padBtn.addEventListener('click', () => {
+      const currentlyShown = shellEl.classList.contains('show-pad');
+      padOverride = !currentlyShown;
+      applyPadMode();
+    });
+
+    if (mobilePadMQ.addEventListener) {
+      mobilePadMQ.addEventListener('change', applyPadMode);
+    } else if (mobilePadMQ.addListener) {
+      mobilePadMQ.addListener(applyPadMode);
+    }
+
+    // Fullscreen toggle (gracefully hidden where unsupported)
+    const fsSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    if (!fsSupported) {
+      fsBtn.style.display = 'none';
+    }
+
+    function isFullscreenActive() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function toggleFullscreen() {
+      if (!fsSupported) return;
+      if (isFullscreenActive()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document).catch(() => {});
+      } else {
+        const req = shellEl.requestFullscreen || shellEl.webkitRequestFullscreen;
+        if (req) req.call(shellEl).catch(() => {});
+      }
+    }
+
+    function updateFullscreenButton() {
+      fsBtn.textContent = isFullscreenActive() ? 'Exit' : 'Full';
+      resizeCanvas();
+    }
+
+    fsBtn.addEventListener('click', () => {
+      unlockAudio();
+      toggleFullscreen();
+    });
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+
+    // Web Audio sound effects (zero external assets)
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function unlockAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freqStart, freqEnd, duration, type = 'square', volume = 0.08) {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    const sfx = {
+      jump: () => playTone(260, 560, 0.14, 'square', 0.07),
+      coin: () => {
+        playTone(980, 1320, 0.08, 'square', 0.06);
+        setTimeout(() => playTone(1320, 1760, 0.12, 'square', 0.05), 60);
+      },
+      bump: () => playTone(160, 90, 0.09, 'triangle', 0.1),
+      thud: () => playTone(110, 70, 0.06, 'triangle', 0.06),
+      brickBreak: () => playTone(220, 60, 0.15, 'sawtooth', 0.09),
+      stomp: () => playTone(320, 110, 0.12, 'square', 0.09),
+      powerup: () => {
+        [330, 440, 554, 660, 880].forEach((f, i) => {
+          setTimeout(() => playTone(f, f * 1.05, 0.08, 'square', 0.06), i * 55);
+        });
+      },
+      hurt: () => playTone(300, 100, 0.25, 'sawtooth', 0.08),
+      underground: () => {
+        [440, 349, 277, 220].forEach((f, i) => {
+          setTimeout(() => playTone(f, f * 0.94, 0.12, 'triangle', 0.08), i * 95);
+        });
+      },
+      win: () => {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => playTone(f, f, 0.14, 'square', 0.07), i * 110);
+        });
+      },
+      gameOver: () => {
+        [392, 330, 262, 196].forEach((f, i) => {
+          setTimeout(() => playTone(f, f * 0.92, 0.16, 'triangle', 0.09), i * 140);
+        });
+      }
+    };
+
+    muteBtn.addEventListener('click', () => {
+      unlockAudio();
+      soundEnabled = !soundEnabled;
+      muteBtn.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      unlockAudio();
+      togglePause();
+    });
+
+    restartBtn.addEventListener('click', () => {
+      unlockAudio();
+      resetGame();
+    });
+
+    // Input state (keyboard + multi-touch pointer tracking)
+    const keys = {};
+    const touch = { left: false, right: false, jump: false };
+    const activeDpadPointers = new Map();
+    const activeJumpPointers = new Set();
+    let jumpBuffer = 0;
+    let jumpHeldPrev = false;
+    let paused = false;
+
+    function isLeft() { return !!(keys['ArrowLeft'] || keys['KeyA'] || touch.left)
